@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Devocional GM</title>
+<meta name="description" content="Devocional GM — Gerador de devocionais com 3 versículos, explicações, histórico, favoritos e arte exportável. © mateussxl7">
+<style>
+  /* ---------- Reset & base ---------- */
+  :root{
+    --bg:#071022;
+    --card:#071426cc;
+    --text:#e6f9ff;
+    --muted:#cfeff7aa;
+    --neon:#00f0ff;
+    --accent:#ff29d6;
+    --glass: rgba(255,255,255,0.03);
+    --maxwidth:1120px;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;background:linear-gradient(180deg,#04060a,var(--bg));color:var(--text);-webkit-font-smoothing:antialiased}
+  .container{max-width:var(--maxwidth);margin:24px auto;padding:16px;position:relative}
+  header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:14px}
+  .logo{display:flex;gap:12px;align-items:center}
+  .logo-mark{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--neon),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:900;color:#061217;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,0.5)}
+  h1{font-size:18px;margin:0}
+  .lead{font-size:13px;opacity:0.9;margin-top:4px}
+  /* grid */
+  .layout{display:grid;grid-template-columns:360px 1fr;gap:16px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  /* sidebar */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);backdrop-filter:blur(6px)}
+  label{display:block;font-size:13px;margin-top:8px;opacity:0.95}
+  select,input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin-top:6px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  button{cursor:pointer;border:0;padding:10px 12px;border-radius:10px;font-weight:700}
+  .btn-cyan{background:linear-gradient(90deg,var(--neon), #7af0ff);color:#021018}
+  .btn-pink{background:linear-gradient(90deg,var(--accent), #ff8fe6);color:#21061a}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+  .small{font-size:13px;opacity:0.9}
+  .list{max-height:220px;overflow:auto;margin-top:10px;border-radius:8px;padding:6px}
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.01), transparent);margin-bottom:6px;cursor:pointer}
+  .color-row{display:flex;gap:8px;margin-top:8px}
+  .color-dot{width:28px;height:28px;border-radius:8px;cursor:pointer;border:2px solid rgba(255,255,255,0.06)}
+  /* main */
+  .main{position:relative}
+  .dev-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .dev-title{font-size:20px;font-weight:800}
+  .dev-ref{margin-top:6px;color:var(--muted);font-size:13px}
+  .dev-box{margin-top:12px;padding:16px;border-radius:12px;background:linear-gradient(180deg, rgba(0,0,0,0.16), rgba(255,255,255,0.01));min-height:300px;border:1px solid rgba(255,255,255,0.03)}
+  .dev-section{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02)}
+  .section-title{font-weight:700;margin-bottom:8px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .tiny{font-size:12px;opacity:0.85}
+  footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:13px}
+  /* typing */
+  .typing{border-right:2px solid var(--neon);padding-right:2px}
+  /* responsive buttons */
+  .actions-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  @media(max-width:640px){.actions-grid{grid-template-columns:repeat(2,1fr)}}
+  /* bg canvas */
+  #bgCanvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:0.7}
+  .app-layer *{position:relative;z-index:1}
+  /* small helpers */
+  .muted{opacity:0.8;font-size:13px}
+  .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="container app-layer">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">GM</div>
+      <div>
+        <h1>Devocional GM</h1>
+        <div class="lead">Devocionais práticos com 3 versículos base + explicações — offline e responsivo</div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <button id="toggleTheme" class="btn-ghost tiny">🌗 Tema</button>
+      <div class="muted">© mateussxl7</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="card">
+      <label>Título personalizado (opcional)</label>
+      <input id="customTitle" placeholder="Título curto">
+
+      <label>Categoria / Tema</label>
+      <select id="themeSelect">
+        <option>Gratidão</option>
+        <option>Luz do Mundo</option>
+        <option>Perdão</option>
+        <option>Confiança</option>
+        <option>Oração</option>
+        <option>Esperança</option>
+        <option>Amizade</option>
+        <option>Força</option>
+        <option>Sabedoria</option>
+      </select>
+
+      <label>Tom</label>
+      <select id="toneSelect">
+        <option value="devocional">Devocional prático</option>
+        <option value="pregacao">Mensagem curta (pregação)</option>
+        <option value="reflexivo">Reflexivo / meditativo</option>
+      </select>
+
+      <label>Comprimento explicações</label>
+      <select id="lenSelect">
+        <option value="short">Curto</option>
+        <option value="medium" selected>Médio</option>
+        <option value="long">Longo</option>
+      </select>
+
+      <div class="row">
+        <button id="genBtn" class="btn-cyan">✨ Gerar</button>
+        <button id="dailyBtn" class="btn-pink">📅 Devocional do Dia</button>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <button id="verseBoxBtn" class="btn-ghost">🎁 Caixinha de Promessas</button>
+        <button id="randomBtn" class="btn-ghost">🎲 Aleatório</button>
+      </div>
+
+      <label style="margin-top:12px">Favoritos</label>
+      <div id="favList" class="list"><div class="muted">Nenhum favorito ainda</div></div>
+
+      <label style="margin-top:10px">Histórico</label>
+      <div id="historyList" class="list"><div class="muted">Nenhum histórico ainda</div></div>
+
+      <label style="margin-top:10px">Cor neon</label>
+      <div class="color-row">
+        <div class="color-dot" data-color="#00f0ff" style="background:#00f0ff"></div>
+        <div class="color-dot" data-color="#ff29d6" style="background:#ff29d6"></div>
+        <div class="color-dot" data-color="#7cff6b" style="background:#7cff6b"></div>
+        <div class="color-dot" data-color="#ffd400" style="background:#ffd400"></div>
+        <div class="color-dot" data-color="#8e5bff" style="background:#8e5bff"></div>
+      </div>
+
+      <div style="margin-top:12px" class="small muted">Atalhos: Espaço = Gerar • Ctrl/Cmd + S = Exportar imagem</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="dev-top">
+        <div>
+          <div id="devTitle" class="dev-title">Devocional — Gratidão</div>
+          <div id="devSubtitle" class="dev-ref">3 versículos base • explicações práticas</div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="chip" id="readTime">~5 min</div>
+        </div>
+      </div>
+
+      <div class="dev-box card">
+        <!-- Verse blocks -->
+        <div id="verseBlock1" class="dev-section">
+          <div class="section-title">1️⃣ Versículo</div>
+          <div id="verse1" class="small muted">—</div>
+          <div id="verse1Explain" style="margin-top:8px">—</div>
+        </div>
+
+        <div id="verseBlock2" class="dev-section">
+          <div class="section-title">2️⃣ Versículo</div>
+          <div id="verse2" class="small muted">—</div>
+          <div id="verse2Explain" style="margin-top:8px">—</div>
+        </div>
+
+        <div id="verseBlock3" class="dev-section">
+          <div class="section-title">3️⃣ Versículo</div>
+          <div id="verse3" class="small muted">—</div>
+          <div id="verse3Explain" style="margin-top:8px">—</div>
+        </div>
+
+        <div id="finalExplain" class="dev-section" style="margin-top:14px">
+          <div class="section-title">✨ Explicação final</div>
+          <div id="finalText">—</div>
+        </div>
+
+        <div id="application" class="dev-section" style="margin-top:12px">
+          <div class="section-title">📌 Aplicação prática</div>
+          <div id="practical">—</div>
+        </div>
+
+        <div id="prayer" class="dev-section" style="margin-top:12px">
+          <div class="section-title">🙏 Oração</div>
+          <div id="prayerText">—</div>
+        </div>
+
+        <div class="actions-grid" style="margin-top:12px">
+          <button id="copyBtn" class="btn-ghost">📋 Copiar</button>
+          <button id="favBtn" class="btn-cyan">⭐ Favoritar</button>
+          <button id="shareBtn" class="btn-pink">📲 Compartilhar</button>
+          <button id="exportImg" class="btn-ghost">🖼️ Exportar Arte</button>
+        </div>
+
+        <div class="tiny muted" style="margin-top:10px" id="status">Pronto</div>
+      </div>
+
+      <footer>
+        <div>Devocional GM</div>
+        <div>© mateussxl7</div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+/* -------------------------
+   State & storage helpers
+   ------------------------- */
+const LS = {
+  HIST: 'devgm_hist',
+  FAV: 'devgm_fav',
+  STATE: 'devgm_state'
+};
+function save(key,val){localStorage.setItem(key,JSON.stringify(val))}
+function load(key,def){try{const v=localStorage.getItem(key);return v?JSON.parse(v):def}catch(e){return def}}
+function q(sel){return document.querySelector(sel)}
+function qa(sel){return Array.from(document.querySelectorAll(sel))}
+
+let state = load(LS.STATE, {neon:'#00f0ff', themeMode:'dark'});
+applyThemeColor(state.neon);
+if(state.themeMode==='light') document.body.classList.add('light');
+
+/* -------------------------
+   Particle background (light)
+   ------------------------- */
+const c = q('#bgCanvas'); const ctx = c.getContext('2d');
+let W = innerWidth, H = innerHeight;
+function resizeCanvas(){W = c.width = innerWidth; H = c.height = innerHeight}
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+let parts = [];
+function initParticles(n=60){
+  parts = [];
+  for(let i=0;i<n;i++){
+    parts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+0.4,vx:(Math.random()-0.5)*0.25,vy:(Math.random()-0.5)*0.25,alpha:Math.random()*0.6+0.05});
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(let p of parts){
+    p.x += p.vx; p.y += p.vy;
+    if(p.x<0) p.x = W; if(p.x>W) p.x=0;
+    if(p.y<0) p.y = H; if(p.y>H) p.y=0;
+    ctx.beginPath();
+    ctx.fillStyle = 'rgba(255,255,255,'+p.alpha+')';
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+  }
+  requestAnimationFrame(draw);
+}
+initParticles(60); draw();
+
+/* -------------------------
+   Library: 3 verses per theme
+   ------------------------- */
+const LIB = {
+  'Gratidão': {
+    verses:[
+      {ref:'1 Tessalonicenses 5:18', text:'Dêem graças em todas as circunstâncias.'},
+      {ref:'Salmos 107:1', text:'Dêem graças ao Senhor, porque ele é bom; o seu amor dura para sempre.'},
+      {ref:'Colossenses 3:15', text:'Sejam agradecidos.'}
+    ],
+    explains:[
+      'Gratidão é reconhecer a mão de Deus mesmo em processos difíceis.',
+      'A ação de agradecer é também formar memória do agir de Deus.',
+      'A gratidão transforma atitudes e relações.'
+    ]
+  },
+  'Luz do Mundo': {
+    verses:[
+      {ref:'João 8:12', text:'Eu sou a luz do mundo.'},
+      {ref:'Mateus 5:14', text:'Vocês são a luz do mundo.'},
+      {ref:'Efésios 5:8', text:'Vivam como filhos da luz.'}
+    ],
+    explains:[
+      'Jesus é a origem da luz que nos guia.',
+      'Somos chamados a refletir essa luz ao nosso redor.',
+      'A vida prática deve demonstrar essa nova identidade.'
+    ]
+  },
+  'Perdão': {
+    verses:[
+      {ref:'Colossenses 3:13', text:'Suportem-se e perdoem as queixas uns dos outros.'},
+      {ref:'Mateus 6:14', text:'Perdoem, e serão perdoados.'},
+      {ref:'Lucas 17:3-4', text:'Perdoem setenta vezes sete.'}
+    ],
+    explains:[
+      'Perdoar é escolher libertação interior.',
+      'O perdão é um princípio de reciprocidade espiritual.',
+      'Perdão é prática contínua, não só um único ato.'
+    ]
+  },
+  'Confiança': {
+    verses:[
+      {ref:'Provérbios 3:5', text:'Confie no Senhor de todo o seu coração.'},
+      {ref:'Salmos 56:3', text:'Quando eu estiver com medo, confiarei em ti.'},
+      {ref:'Isaías 26:3-4', text:'Aquele cujos pensamentos se firmam em ti confia.'}
+    ],
+    explains:[
+      'Confiar é soltar o controle e descansar em Deus.',
+      'A confiança nos dá calma nas circunstâncias.',
+      'Firmeza para o futuro vem da confiança hoje.'
+    ]
+  },
+  'Oração': {
+    verses:[
+      {ref:'1 Tessalonicenses 5:17', text:'Orem sem cessar.'},
+      {ref:'Filipenses 4:6', text:'Não andem ansiosos; orem e apresentem seus pedidos.'},
+      {ref:'Marcos 1:35', text:'Jesus se retirava para orar.'}
+    ],
+    explains:[
+      'A oração é diálogo contínuo com Deus.',
+      'Levar ansiedades à oração traz paz.',
+      'A prática da oração envolve silêncio e escuta.'
+    ]
+  },
+  'Esperança': {
+    verses:[
+      {ref:'Romanos 5:5', text:'A esperança não decepciona.'},
+      {ref:'Salmos 39:7', text:'A minha esperança está em ti.'},
+      {ref:'Hebreus 6:19', text:'Temos uma âncora da alma, firme e segura.'}
+    ],
+    explains:[
+      'A esperança nos sustenta nas provações.',
+      'Colocar esperança em Deus renova a perspectiva.',
+      'A esperança cria resistência para caminhar.'
+    ]
+  },
+  'Amizade': {
+    verses:[
+      {ref:'Provérbios 17:17', text:'Em todo tempo ama o amigo.'},
+      {ref:'João 15:13', text:'Ninguém tem maior amor do que quem dá a vida pelos amigos.'},
+      {ref:'Eclesiastes 4:9-10', text:'Melhor dois do que um.'}
+    ],
+    explains:[
+      'A amizade cristã é um reflexo do amor de Deus.',
+      'Amizade verdadeira implica sacrifício e cuidado.',
+      'A comunidade fortalece na caminhada da fé.'
+    ]
+  },
+  'Força': {
+    verses:[
+      {ref:'Filipenses 4:13', text:'Tudo posso naquele que me fortalece.'},
+      {ref:'Isaías 40:31', text:'Os que esperam no Senhor renovam suas forças.'},
+      {ref:'Salmos 46:1', text:'Deus é nosso refúgio e força.'}
+    ],
+    explains:[
+      'Nossa força vem de Deus, não só das capacidades pessoais.',
+      'Esperar em Deus renova energia e coragem.',
+      'Deus é socorro nas dificuldades.'
+    ]
+  },
+  'Sabedoria': {
+    verses:[
+      {ref:'Tiago 1:5', text:'Peçam sabedoria a Deus.'},
+      {ref:'Provérbios 2:6', text:'O Senhor dá sabedoria.'},
+      {ref:'Salmos 111:10', text:'O temor do Senhor é o princípio da sabedoria.'}
+    ],
+    explains:[
+      'Buscar sabedoria é pedir direção para viver bem.',
+      'A sabedoria é concedida por Deus conforme buscamos.',
+      'Temor do Senhor é fundamento de escolhas sábias.'
+    ]
+  }
+};
+
+/* -------------------------
+   DOM refs
+   ------------------------- */
+const themeSelect = q('#themeSelect');
+const toneSelect = q('#toneSelect');
+const lenSelect = q('#lenSelect');
+const genBtn = q('#genBtn');
+const dailyBtn = q('#dailyBtn');
+const randomBtn = q('#randomBtn');
+const verseBoxBtn = q('#verseBoxBtn');
+
+const devTitle = q('#devTitle');
+const devSubtitle = q('#devSubtitle');
+const verse1El = q('#verse1'), verse2El = q('#verse2'), verse3El = q('#verse3');
+const v1exp = q('#verse1Explain'), v2exp = q('#verse2Explain'), v3exp = q('#verse3Explain');
+const finalText = q('#finalText'), practicalEl = q('#practical'), prayerEl = q('#prayerText');
+const copyBtn = q('#copyBtn'), favBtn = q('#favBtn'), shareBtn = q('#shareBtn'), exportImg = q('#exportImg');
+const historyList = q('#historyList'), favList = q('#favList');
+const statusEl = q('#status');
+const customTitle = q('#customTitle');
+const colorDots = qa('.color-dot');
+const toggleThemeBtn = q('#toggleTheme');
+
+/* -------------------------
+   Utilities
+   ------------------------- */
+function setStatus(t){statusEl.textContent = t}
+function now(){return new Date().toLocaleString()}
+function saveHist(item){
+  const h = load(LS.HIST,[]); h.unshift(item); save(LS.HIST,h.slice(0,60)); renderHistory();
+}
+function saveFav(item){
+  const f = load(LS.FAV,[]); f.unshift(item); save(LS.FAV,f.slice(0,60)); renderFavs();
+}
+function renderHistory(){
+  const h = load(LS.HIST,[]);
+  if(!h.length){ historyList.innerHTML = '<div class="muted">Nenhum histórico ainda</div>'; return; }
+  historyList.innerHTML = h.map((it,idx)=>`<div class="list-item" data-idx="${idx}"><div><strong>${escapeHtml(it.title)}</strong><div class="muted small">${escapeHtml(it.date)}</div></div><div><button class="btn-ghost small" data-idx="${idx}">Abrir</button></div></div>`).join('');
+  qa('#historyList .btn-ghost').forEach(b=>b.onclick = e=>{
+    const idx = parseInt(e.currentTarget.dataset.idx,10); const h=load(LS.HIST,[]); const it = h[idx]; if(it) loadDevotional(it);
+  });
+}
+function renderFavs(){
+  const f = load(LS.FAV,[]);
+  if(!f.length){ favList.innerHTML = '<div class="muted">Nenhum favorito ainda</div>'; return; }
+  favList.innerHTML = f.map((it,idx)=>`<div class="list-item"><div><strong>${escapeHtml(it.title)}</strong><div class="muted small">${escapeHtml(it.date)}</div></div><div><button class="btn-ghost small" data-idx="${idx}">Abrir</button></div></div>`).join('');
+  qa('#favList .btn-ghost').forEach(b=>b.onclick = e=>{
+    const idx = parseInt(e.currentTarget.dataset.idx,10); const f=load(LS.FAV,[]); const it=f[idx]; if(it) loadDevotional(it);
+  });
+}
+function escapeHtml(s){ return s? s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') : '' }
+
+/* -------------------------
+   Generation (offline)
+   ------------------------- */
+function buildDevotional(theme, tone, length){
+  const lib = LIB[theme] || LIB['Gratidão'];
+  // adjust explanation length
+  function adjust(text){
+    if(length === 'short') return shorten(text,80);
+    if(length === 'long') return expand(text);
+    return text;
+  }
+  const v1 = lib.verses[0], v2 = lib.verses[1], v3 = lib.verses[2];
+  const e1 = adjust(lib.explains[0] || ''), e2 = adjust(lib.explains[1] || ''), e3 = adjust(lib.explains[2] || '');
+  // final explanation synthesizes the three
+  const final = `${e1} ${e2} ${e3} Em resumo: esses versículos mostram ${theme.toLowerCase()} como prática de fé e transformação.`;
+  const practical = [
+    `Ore pedindo direção para aplicar ${theme.toLowerCase()} hoje.`,
+    `Escolha uma ação concreta ligada ao tema (ex.: ajudar, perdoar, agradecer).`,
+    `Compartilhe com alguém uma palavra curta sobre ${theme.toLowerCase()}.`
+  ].join('\n');
+  const prayer = `Senhor, obrigado por nos ensinar sobre ${theme.toLowerCase()}. Ajuda-nos a viver segundo essas palavras. Amém.`;
+  const title = customTitle.value.trim() || `Devocional — ${theme}`;
+  const item = {
+    title, date: now(), theme, tone, length,
+    verses:[v1,v2,v3], explains:[e1,e2,e3], final, practical, prayer
+  };
+  return item;
+}
+function shorten(text,n){ if(!text) return ''; return text.length<=n?text:text.slice(0,n).trim()+'...'; }
+function expand(text){ return text + ' Medite e anote como aplicar hoje. Ore pedindo força para viver.'; }
+
+/* -------------------------
+   UI: load devotional into page
+   ------------------------- */
+function loadDevotional(item){
+  devTitle.textContent = item.title;
+  devSubtitle.textContent = `${item.theme} • ${item.length} • ${item.tone}`;
+  const [v1,v2,v3] = item.verses;
+  verse1El.textContent = `${v1.text} — ${v1.ref}`;
+  verse2El.textContent = `${v2.text} — ${v2.ref}`;
+  verse3El.textContent = `${v3.text} — ${v3.ref}`;
+  v1exp.textContent = item.explains[0];
+  v2exp.textContent = item.explains[1];
+  v3exp.textContent = item.explains[2];
+  finalText.textContent = item.final;
+  practicalEl.textContent = item.practical;
+  prayerEl.textContent = item.prayer;
+  setStatus('Gerado: ' + item.date);
+}
+
+/* -------------------------
+   Buttons binding
+   ------------------------- */
+genBtn.onclick = ()=>{
+  const theme = themeSelect.value;
+  const tone = toneSelect.value;
+  const length = lenSelect.value;
+  setStatus('Gerando...');
+  const item = buildDevotional(theme, tone, length);
+  loadDevotional(item);
+  saveHist(item);
+};
+
+dailyBtn.onclick = ()=>{
+  const keys = Object.keys(LIB);
+  const d = new Date();
+  const idx = (d.getFullYear() + d.getMonth() + d.getDate()) % keys.length;
+  themeSelect.value = keys[idx];
+  genBtn.click();
+};
+
+randomBtn.onclick = ()=>{
+  const keys = Object.keys(LIB);
+  themeSelect.value = keys[Math.floor(Math.random()*keys.length)];
+  genBtn.click();
+};
+
+verseBoxBtn.onclick = ()=>{
+  // show a short verse popup (simple alert for now)
+  const keys = Object.keys(LIB);
+  const pick = LIB[keys[Math.floor(Math.random()*keys.length)]];
+  const v = pick.verses[Math.floor(Math.random()*pick.verses.length)];
+  alert(`${v.text} — ${v.ref}`);
+};
+
+/* Favorites, copy, share, export */
+favBtn.onclick = ()=>{
+  const item = serializeCurrent();
+  saveFav(item);
+  favBtn.textContent = '⭐ Favoritado';
+  setTimeout(()=>favBtn.textContent='⭐ Favoritar',900);
+};
+
+copyBtn.onclick = async ()=>{
+  try{
+    await navigator.clipboard.writeText(serializedText());
+    copyBtn.textContent = '✅ Copiado';
+    setTimeout(()=>copyBtn.textContent='📋 Copiar',1000);
+  }catch(e){ alert('Erro ao copiar'); }
+};
+
+shareBtn.onclick = ()=>{
+  const text = serializedText();
+  if(navigator.share){
+    navigator.share({title:devTitle.textContent,text,url:location.href}).catch(()=>{});
+  } else {
+    // WhatsApp fallback
+    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(url,'_blank');
+  }
+};
+
+exportImg.onclick = ()=>{
+  exportImage();
+};
+
+/* serialize current displayed devotional */
+function serializeCurrent(){
+  return {
+    title: devTitle.textContent,
+    date: now(),
+    theme: themeSelect.value,
+    verses:[
+      parseVerseText(verse1El.textContent),
+      parseVerseText(verse2El.textContent),
+      parseVerseText(verse3El.textContent)
+    ],
+    explains:[v1exp.textContent,v2exp.textContent,v3exp.textContent],
+    final: finalText.textContent,
+    practical: practicalEl.textContent,
+    prayer: prayerEl.textContent
+  };
+}
+function parseVerseText(s){
+  // naive split last '—' or '-'
+  const parts = s.split('—');
+  if(parts.length>=2) return {text:parts[0].trim(), ref:parts[1].trim()};
+  return {text:s, ref:''};
+}
+function serializedText(){
+  const cur = serializeCurrent();
+  return `${cur.title}\n\n1) ${cur.verses[0].text} — ${cur.verses[0].ref}\n${cur.explains[0]}\n\n2) ${cur.verses[1].text} — ${cur.verses[1].ref}\n${cur.explains[1]}\n\n3) ${cur.verses[2].text} — ${cur.verses[2].ref}\n${cur.explains[2]}\n\n${cur.final}\n\nAplicação:\n${cur.practical}\n\nOração:\n${cur.prayer}`;
+}
+
+/* -------------------------
+   Export image (canvas)
+   ------------------------- */
+function exportImage(){
+  setStatus('Gerando imagem...');
+  const canvas = document.createElement('canvas');
+  const w = 1200, h = 630;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  // background
+  const g = ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0, state.neon); g.addColorStop(1, state.accent || '#ff29d6');
+  ctx.fillStyle = '#04060a'; ctx.fillRect(0,0,w,h);
+  ctx.globalAlpha = 0.06; ctx.fillStyle = g; ctx.fillRect(0,0,w,h); ctx.globalAlpha = 1;
+  // title
+  ctx.font = '700 44px Inter, sans-serif'; ctx.fillStyle = state.neon; ctx.shadowColor = state.neon; ctx.shadowBlur = 22;
+  wrapText(ctx, devTitle.textContent, 60, 100, w-120, 44);
+  ctx.shadowBlur = 0;
+  // verses box
+  ctx.fillStyle = 'rgba(255,255,255,0.03)'; roundRect(ctx,50,160,w-100,320,14,true,false);
+  ctx.fillStyle = '#e6f9ff'; ctx.font = '600 18px Inter, sans-serif';
+  wrapText(ctx, verse1El.textContent, 70, 200, w-160, 24);
+  wrapText(ctx, verse2El.textContent, 70, 270, w-160, 24);
+  wrapText(ctx, verse3El.textContent, 70, 340, w-160, 24);
+  // final, practical
+  ctx.font = '16px Inter, sans-serif'; ctx.fillStyle = '#dff8ff';
+  wrapText(ctx, finalText.textContent, 70, 410, w-160, 22);
+  // footer
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = '14px Inter, sans-serif';
+  ctx.fillText('Devocional GM • © mateussxl7', 60, h-36);
+  const data = canvas.toDataURL('image/png');
+  const a = document.createElement('a'); a.href = data; a.download = `${slugify(devTitle.textContent)}.png`; document.body.appendChild(a); a.click(); a.remove();
+  setStatus('Imagem gerada');
+}
+
+/* helper canvas */
+function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '', curY = y;
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    if(ctx.measureText(testLine).width > maxWidth && n>0){
+      ctx.fillText(line, x, curY);
+      line = words[n] + ' ';
+      curY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x, curY);
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){ if(typeof r=='undefined') r=6; ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); if(fill) ctx.fill(); if(stroke) ctx.stroke(); }
+function slugify(s){ return (s||'devocional').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+
+/* -------------------------
+   Theme color picker
+   ------------------------- */
+colorDots.forEach(dot=>{
+  dot.onclick = ()=>{ const c = dot.dataset.color; applyThemeColor(c); dot.style.outline = '2px solid rgba(255,255,255,0.06)'; }
+});
+function applyThemeColor(color){
+  state.neon = color;
+  state.accent = shadeColor(color,-18);
+  document.documentElement.style.setProperty('--neon', color);
+  document.documentElement.style.setProperty('--accent', state.accent || '#ff29d6');
+  save(LS.STATE, state);
+}
+function shadeColor(col,amt){
+  if(!col) return col;
+  const num = parseInt(col.slice(1),16), R = (num>>16)+amt, G = (num>>8&0x00FF)+amt, B = (num&0x0000FF)+amt;
+  return '#'+(0x1000000 + (clamp(R,0,255)<<16) + (clamp(G,0,255)<<8) + clamp(B,0,255)).toString(16).slice(1);
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* -------------------------
+   Load saved UI data
+   ------------------------- */
+function renderAll(){
+  renderHistory();
+  renderFavs();
+  if(load(LS.HIST,[]).length===0) dailyBtn.click();
+}
+renderAll();
+
+/* -------------------------
+   Keyboard shortcuts
+   ------------------------- */
+document.addEventListener('keydown',(e)=>{
+  if(e.code==='Space' && document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA'){ e.preventDefault(); genBtn.click(); }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); exportImg.click(); }
+});
+
+/* -------------------------
+   Share/copy/internal helpers
+   ------------------------- */
+function serializedTextForShare(){
+  return serializedText();
+}
+function serializedText(){
+  return serializedTextForShare();
+}
+
+/* -------------------------
+   load Devotional from object
+   ------------------------- */
+function loadDevotional(obj){
+  if(!obj) return;
+  devTitle.textContent = obj.title;
+  devSubtitle.textContent = `${obj.theme || ''} • ${obj.length || ''} • ${obj.tone || ''}`;
+  if(obj.verses && obj.verses.length>=3){
+    verse1El.textContent = `${obj.verses[0].text} — ${obj.verses[0].ref}`;
+    verse2El.textContent = `${obj.verses[1].text} — ${obj.verses[1].ref}`;
+    verse3El.textContent = `${obj.verses[2].text} — ${obj.verses[2].ref}`;
+  }
+  v1exp.textContent = (obj.explains && obj.explains[0])||'';
+  v2exp.textContent = (obj.explains && obj.explains[1])||'';
+  v3exp.textContent = (obj.explains && obj.explains[2])||'';
+  finalText.textContent = obj.final || '';
+  practicalEl.textContent = obj.practical || '';
+  prayerEl.textContent = obj.prayer || '';
+}
+
+/* -------------------------
+   Helpers: serialize current display
+   ------------------------- */
+function currentToObject(){
+  return {
+    title: devTitle.textContent,
+    date: now(),
+    theme: themeSelect.value,
+    tone: toneSelect.value,
+    length: lenSelect.value,
+    verses:[
+      parseVerseText(verse1El.textContent),
+      parseVerseText(verse2El.textContent),
+      parseVerseText(verse3El.textContent)
+    ],
+    explains:[v1exp.textContent,v2exp.textContent,v3exp.textContent],
+    final: finalText.textContent,
+    practical: practicalEl.textContent,
+    prayer: prayerEl.textContent
+  };
+}
+
+/* -------------------------
+   Misc
+   ------------------------- */
+toggleThemeBtn.onclick = ()=>{
+  document.body.classList.toggle('light');
+  state.themeMode = document.body.classList.contains('light') ? 'light':'dark';
+  save(LS.STATE,state);
+};
+
+function setStatus(msg){
+  statusEl.textContent = msg;
+}
+setStatus('Pronto');
+
+/* -------------------------
+   Start
+   ------------------------- */
+(function init(){
+  // load saved neon color
+  if(state.neon) applyThemeColor(state.neon);
+  renderAll();
+})();
+</script>
+</body>
+</html>
